@@ -10,8 +10,14 @@ the result to GitHub Pages at **kettlespark.com**. Edit only the main site; this
 - favicons, apple-touch-icon, logo-512, og.jpg -> KettleSpark versions
 
 Kept unchanged on purpose: privacy/terms pages (legal developer name on Play is STEAM Studio),
-app-ads.txt, versions.json, ai.json, and canonical/hreflang/og:url (they point at
-steam-studio.github.io so Google treats this copy as a duplicate, no SEO split).
-When the studio really renames, flip the canonical in the main site instead.
+app-ads.txt, versions.json, ai.json.
+
+Since 22/12/2026 kettlespark.com is the address Google should index: the main site's build
+(`BASE` in store/site_build/build.py) writes canonical, hreflang, og:url, JSON-LD and sitemap.xml
+with https://kettlespark.com/. robots.txt, sitemap.xml, sitemap.txt and the google/naver
+verification files are copied too.
+
+GitHub often delays the 15-minute schedule by hours. After pushing the main site, run:
+`gh workflow run mirror.yml -R steam-studio/kettlespark-site`
 
 Local preview: `python3 mirror.py ../studio-site /tmp/ksm` then serve /tmp/ksm.

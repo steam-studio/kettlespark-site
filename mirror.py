@@ -6,8 +6,8 @@ Usage: python3 mirror.py <steam-studio site dir> <out dir>
   "KettleSpark Studio" in pages.
 - Privacy/terms pages, app-ads.txt, versions.json, ai.json are copied UNCHANGED
   (on Google Play the developer is still STEAM Studio).
-- Canonical / hreflang / og:url keep pointing at steam-studio.github.io, so Google treats
-  this copy as a duplicate of the main site (no SEO split) until the studio really renames.
+- Since 22/12/2026 the site build writes canonical / hreflang / og:url / sitemap with
+  https://kettlespark.com/, so this copy is the one Google should index. They are copied as they are.
 """
 import re, shutil, sys
 from pathlib import Path
@@ -15,7 +15,7 @@ from pathlib import Path
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 HERE = Path(__file__).resolve().parent
 BR = HERE / "brand"
-SKIP = {".git", ".github", ".claude", "CNAME", "sitemap.xml", "robots.txt", ".nojekyll", ".DS_Store"}
+SKIP = {".git", ".github", ".claude", "CNAME", ".nojekyll", ".DS_Store"}
 
 # KettleSpark icon (kettle-shaped controller). Body/handle use --mk-i so the dark footer can recolour it.
 ICON = ('<svg class="mark ks" viewBox="-8 40 238 180" aria-hidden="true">'
@@ -61,6 +61,8 @@ def brand_html(t: str) -> str:
         keep[f"\0{len(keep)}\0"] = m.group(0); return f"\0{len(keep)-1}\0"
     t = URL_ATTR.sub(hold, t)
     t = t.replace("STEAM Studio", "KettleSpark Studio")
+    # tell Google both names are one studio (Play still shows STEAM Studio)
+    t = re.sub(r'("@type": ?"Organization", ?"name": ?"KettleSpark Studio")', r'\1, "alternateName": "STEAM Studio"', t)
     for k, v in keep.items(): t = t.replace(k, v)
     t = t.replace("</head>", CSS + "</head>", 1)
     if "Google Play: STEAM Studio" not in t:  # footer note so the Play developer name is never a surprise
@@ -71,7 +73,7 @@ if OUT.exists(): shutil.rmtree(OUT)
 n_html = n_legal = 0
 for f in SRC.rglob("*"):
     rel = f.relative_to(SRC)
-    if rel.parts[0] in SKIP or f.name in SKIP or re.fullmatch(r"google[0-9a-f]+\.html", f.name):
+    if rel.parts[0] in SKIP or f.name in SKIP:
         continue
     d = OUT / rel
     if f.is_dir(): d.mkdir(parents=True, exist_ok=True); continue
@@ -86,6 +88,5 @@ for src, dst in (("ks-favicon.svg", "favicon.svg"), ("favicon-32.png", "favicon-
                  ("favicon-180.png", "apple-touch-icon.png"), ("favicon-512.png", "logo-512.png"), ("og.jpg", "og.jpg")):
     shutil.copy2(BR / src, A / dst)
 (OUT / "CNAME").write_text("kettlespark.com\n")
-(OUT / "robots.txt").write_text("User-agent: *\nAllow: /\n")
 (OUT / ".nojekyll").write_text("")
 print(f"mirrored: {n_html} branded pages, {n_legal} legal pages unchanged -> {OUT}")
