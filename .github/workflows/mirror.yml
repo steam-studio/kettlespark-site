@@ -1,7 +1,7 @@
 name: Mirror steam-studio.github.io
-# Every 15 minutes: copy the public steam-studio.github.io site, rebrand it (mirror.py) and deploy to kettlespark.com.
+# Asked for every 15 minutes (GitHub really runs it every 4-8 hours, so store/site_build/publish.sh starts it by hand): copy the public steam-studio.github.io site, rebrand it (mirror.py) and deploy to kettlespark.com.
 on:
-  schedule: [{ cron: "*/15 * * * *" }]
+  schedule: [{ cron: "7,22,37,52 * * * *" }]
   workflow_dispatch:
   push: { branches: [main] }
 permissions: { contents: write, pages: write, id-token: write }
@@ -9,17 +9,24 @@ concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url || steps.again.outputs.page_url }}" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: steam-studio/steam-studio.github.io, path: _src }
       - run: python3 mirror.py _src _site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: _site }
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # 23/12/2026: GitHub sometimes does not see the artifact yet ("No artifacts named github-pages"): wait, try once more.
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - id: again
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
       # GitHub turns off scheduled workflows after 60 days without commits: keep the repo alive.
       - name: Keep schedule alive
         run: |

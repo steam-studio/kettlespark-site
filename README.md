@@ -1,6 +1,6 @@
 # kettlespark.com — auto mirror of steam-studio.github.io
 
-`.github/workflows/mirror.yml` runs every 15 minutes (and on push / by hand):
+`.github/workflows/mirror.yml` is scheduled every 15 minutes (GitHub really runs it every 4-8 hours), and also runs on push / by hand:
 it checks out the public repo `steam-studio/steam-studio.github.io`, runs `mirror.py`, and deploys
 the result to GitHub Pages at **kettlespark.com**. Edit only the main site; this copy follows by itself.
 
@@ -17,7 +17,8 @@ Since 22/12/2026 kettlespark.com is the address Google should index: the main si
 with https://kettlespark.com/. robots.txt, sitemap.xml, sitemap.txt and the google/naver
 verification files are copied too.
 
-GitHub often delays the 15-minute schedule by hours. After pushing the main site, run:
-`gh workflow run mirror.yml -R steam-studio/kettlespark-site`
+GitHub often delays the 15-minute schedule by hours. Publish the main site with
+`bash ~/workspace/G2026/store/site_build/publish.sh`: it pushes, starts this workflow and waits until both sites match.
+Check by eye: https://kettlespark.com/version/ (`site-version.json` here also holds the source commit).
 
 Local preview: `python3 mirror.py ../studio-site /tmp/ksm` then serve /tmp/ksm.

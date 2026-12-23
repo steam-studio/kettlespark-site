@@ -4,12 +4,14 @@
 Usage: python3 mirror.py <steam-studio site dir> <out dir>
 - Copies every file; swaps the logo, favicons and og image, renames "STEAM Studio" to
   "KettleSpark Studio" in pages.
+- site-version.json also gets the source commit and the mirror time.
 - Privacy/terms pages, app-ads.txt, versions.json, ai.json are copied UNCHANGED
   (on Google Play the developer is still STEAM Studio).
 - Since 22/12/2026 the site build writes canonical / hreflang / og:url / sitemap with
   https://kettlespark.com/, so this copy is the one Google should index. They are copied as they are.
 """
-import re, shutil, sys
+import json, re, shutil, subprocess, sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
@@ -87,6 +89,11 @@ A = OUT / "assets"
 for src, dst in (("ks-favicon.svg", "favicon.svg"), ("favicon-32.png", "favicon-32.png"),
                  ("favicon-180.png", "apple-touch-icon.png"), ("favicon-512.png", "logo-512.png"), ("og.jpg", "og.jpg")):
     shutil.copy2(BR / src, A / dst)
+# which source commit this copy was made from: /version/ and publish.sh compare it with the main site
+ver = json.loads((SRC / "site-version.json").read_text()) if (SRC / "site-version.json").exists() else {}
+ver["source"] = subprocess.run(["git", "-C", str(SRC), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+ver["mirrored"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+(OUT / "site-version.json").write_text(json.dumps(ver) + "\n")
 (OUT / "CNAME").write_text("kettlespark.com\n")
 (OUT / ".nojekyll").write_text("")
 print(f"mirrored: {n_html} branded pages, {n_legal} legal pages unchanged -> {OUT}")
